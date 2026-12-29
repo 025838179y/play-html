@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="שעון נוכחות פשוט לניהול שעות עבודה, כניסה, יציאה והוספת שעות ידנית.">
+  <title>שעון נוכחות</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #142033;
+      --muted: #728096;
+      --line: #e7ebf1;
+      --paper: #ffffff;
+      --canvas: #f3f6fa;
+      --navy: #111d31;
+      --blue: #3568e8;
+      --blue-dark: #2854c8;
+      --green: #14966d;
+      --red: #d95757;
+      --shadow: 0 16px 40px rgba(20, 32, 51, .07);
+      font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background: var(--canvas);
+      background-image: radial-gradient(circle at 10% 0%, rgba(53,104,232,.08), transparent 28rem);
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { width: min(1040px, calc(100% - 32px)); margin: 0 auto; padding: 30px 0 56px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:24px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .brand-mark {
+      width:44px; height:44px; display:grid; place-items:center; border-radius:14px;
+      color:#fff; background:linear-gradient(145deg,#4478f4,#234fc4);
+      box-shadow:0 8px 18px rgba(53,104,232,.24);
+    }
+    .brand-mark svg { width:24px; height:24px; }
+    h1 { font-size:21px; margin:0; letter-spacing:-.4px; }
+    .brand p { margin:3px 0 0; color:var(--muted); font-size:13px; }
+    .top-actions { display:flex; align-items:center; gap:8px; }
+    .btn {
+      border:1px solid var(--line); border-radius:12px; padding:10px 14px; background:#fff;
+      color:var(--ink); font-weight:650; transition:.18s ease; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    }
+    .btn:hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(20,32,51,.08); }
+    .btn:focus-visible, input:focus-visible { outline:3px solid rgba(53,104,232,.25); outline-offset:2px; }
+    .btn-primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+    .btn-primary:hover { background:var(--blue-dark); }
+    .btn-danger { background:#fff5f5; color:var(--red); border-color:#f4dddd; }
+    .btn-quiet { background:transparent; }
+    .hero {
+      display:grid; grid-template-columns:1.15fr .85fr; gap:18px; margin-bottom:18px;
+    }
+    .clock-card {
+      background:linear-gradient(135deg,#14213a,#0d1728); color:#fff; padding:28px;
+      border-radius:24px; box-shadow:var(--shadow); position:relative; overflow:hidden; min-height:255px;
+    }
+    .clock-card:after { content:""; position:absolute; width:280px; height:280px; border:1px solid rgba(255,255,255,.08); border-radius:50%; left:-105px; top:-135px; box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02); }
+    .clock-label { color:#aab9d2; font-size:13px; font-weight:600; }
+    .live-time { font-size:clamp(42px,7vw,64px); line-height:1.08; font-weight:750; letter-spacing:-2px; margin:11px 0 5px; font-variant-numeric:tabular-nums; position:relative; z-index:1; }
+    .live-date { color:#b6c2d5; font-size:14px; }
+    .clock-bottom { margin-top:25px; display:flex; align-items:center; justify-content:space-between; gap:12px; position:relative; z-index:1; }
+    .status { display:flex; align-items:center; gap:8px; font-size:13px; color:#d8e2f2; }
+    .dot { width:8px; height:8px; border-radius:50%; background:#8b9bb5; }
+    .dot.active { background:#39d7a3; box-shadow:0 0 0 4px rgba(57,215,163,.14); }
+    .elapsed { font-size:13px; color:#aab9d2; font-variant-numeric:tabular-nums; }
+    .action-card {
+      background:var(--paper); border:1px solid var(--line); border-radius:24px; padding:25px;
+      box-shadow:var(--shadow); display:flex; flex-direction:column; justify-content:center;
+    }
+    .action-card h2 { margin:0 0 7px; font-size:18px; }
+    .action-card p { color:var(--muted); font-size:13px; margin:0 0 20px; line-height:1.6; }
+    .punch-button { border:0; width:100%; min-height:58px; border-radius:15px; font-weight:750; font-size:16px; color:#fff; background:var(--green); box-shadow:0 9px 18px rgba(20,150,109,.18); }
+    .punch-button.out { background:var(--red); box-shadow:0 9px 18px rgba(217,87,87,.16); }
+    .punch-button:disabled { opacity:.6; cursor:not-allowed; }
+    .action-hint { text-align:center; color:var(--muted); font-size:12px; margin-top:11px; min-height:18px; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+    .stat { background:#fff; border:1px solid var(--line); border-radius:18px; padding:18px 20px; box-shadow:0 8px 22px rgba(20,32,51,.035); }
+    .stat-label { color:var(--muted); font-size:12px; font-weight:650; }
+    .stat-value { font-size:25px; font-weight:760; margin-top:8px; letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
+    .stat-note { font-size:11px; color:#9aa5b4; margin-top:3px; }
+    .content-grid { display:grid; grid-template-columns:.88fr 1.12fr; gap:18px; align-items:start; }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:20px; padding:22px; box-shadow:0 8px 22px rgba(20,32,51,.035); }
+    .panel-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:17px; }
+    .panel h2 { font-size:17px; margin:0; }
+    .panel-sub { color:var(--muted); font-size:12px; margin:5px 0 0; }
+    .field { margin-bottom:13px; }
+    .field label { display:block; color:#526176; font-size:12px; font-weight:700; margin-bottom:7px; }
+    .field input {
+      width:100%; border:1px solid #dfe5ed; border-radius:11px; padding:11px 12px;
+      background:#fbfcfe; color:var(--ink); min-height:44px;
+    }
+    .field input:focus { border-color:#8ba8f5; background:#fff; outline:none; box-shadow:0 0 0 3px rgba(53,104,232,.1); }
+    .field-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .form-message { min-height:18px; color:var(--red); font-size:12px; margin:8px 0 0; }
+    .form-submit { width:100%; min-height:46px; margin-top:4px; }
+    .history-panel { min-height:315px; }
+    .history-tools { display:flex; align-items:center; gap:8px; }
+    .month-filter { border:1px solid var(--line); border-radius:10px; color:var(--muted); padding:7px 9px; background:#fff; font-size:12px; max-width:145px; }
+    .entries { display:flex; flex-direction:column; gap:9px; }
+    .entry {
+      border:1px solid #edf0f4; border-radius:14px; padding:13px 14px; display:grid;
+      grid-template-columns:1fr auto; gap:8px; align-items:center; background:#fff;
+    }
+    .entry-main { min-width:0; }
+    .entry-date { font-weight:750; font-size:13px; }
+    .entry-time { color:var(--muted); font-size:12px; margin-top:5px; font-variant-numeric:tabular-nums; }
+    .entry-note { color:#8a96a7; font-size:11px; margin-top:4px; overflow-wrap:anywhere; }
+    .entry-side { display:flex; align-items:center; gap:12px; }
+    .duration { font-weight:750; font-size:13px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .entry-status { display:inline-flex; align-items:center; gap:5px; color:var(--green); font-size:11px; font-weight:700; margin-top:5px; }
+    .entry-status .dot { width:6px; height:6px; background:var(--green); }
+    .delete-entry { border:0; background:#f6f8fb; color:#8c98a8; width:30px; height:30px; border-radius:9px; font-size:17px; }
+    .delete-entry:hover { background:#fff0f0; color:var(--red); }
+    .empty { text-align:center; padding:38px 12px; color:#9aa5b4; font-size:13px; }
+    .empty-icon { font-size:27px; margin-bottom:9px; }
+    .footer { text-align:center; color:#9aa5b4; font-size:11px; margin-top:20px; }
+    .toast { position:fixed; bottom:22px; left:50%; transform:translate(-50%,18px); background:#17243a; color:#fff; padding:11px 16px; border-radius:12px; box-shadow:var(--shadow); font-size:13px; opacity:0; pointer-events:none; transition:.22s ease; z-index:20; max-width:calc(100% - 30px); text-align:center; }
+    .toast.show { opacity:1; transform:translate(-50%,0); }
+    .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    @media (max-width:760px) {
+      .shell { width:min(100% - 22px,560px); padding-top:18px; }
+      .hero,.content-grid { grid-template-columns:1fr; }
+      .clock-card { min-height:230px; padding:23px; }
+      .action-card { padding:21px; }
+      .stats { gap:8px; }
+      .stat { padding:14px 12px; border-radius:14px; }
+      .stat-value { font-size:20px; }
+      .stat-label { font-size:11px; }
+      .panel { padding:18px; }
+      .topbar { margin-bottom:17px; }
+    }
+    @media (max-width:390px) {
+      .brand p { display:none; }
+      .top-actions .btn { padding:9px 10px; font-size:12px; }
+      .stats { grid-template-columns:1fr 1fr; }
+      .stats .stat:last-child { grid-column:span 2; }
+      .entry { padding:11px; }
+      .entry-side { gap:7px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.4 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div><h1>שעון נוכחות</h1><p>ניהול שעות עבודה בפשטות</p></div>
+      </div>
+      <div class="top-actions">
+        <button class="btn" id="exportBtn" type="button" title="ייצוא דוח שעות">↓ ייצוא דוח</button>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="שעון נוכחות">
+      <div class="clock-card">
+        <div class="clock-label">השעה עכשיו</div>
+        <div class="live-time" id="liveTime">--:--:--</div>
+        <div class="live-date" id="liveDate"></div>
+        <div class="clock-bottom">
+          <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">השעון סגור</span></div>
+          <div class="elapsed" id="elapsedText"></div>
+        </div>
+      </div>
+      <div class="action-card">
+        <h2 id="actionTitle">מתחילים לעבוד?</h2>
+        <p id="actionDescription">לחיצה על הכפתור תתעד את שעת הכניסה שלך. בסיום העבודה לוחצים שוב כדי לסגור את השעון.</p>
+        <button class="punch-button" id="punchBtn" type="button">▶ פתיחת שעון</button>
+        <div class="action-hint" id="actionHint">השעות נשמרות במכשיר שלך</div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="סיכום שעות">
+      <div class="stat"><div class="stat-label">סה״כ שעות החודש</div><div class="stat-value" id="monthHours">0:00</div><div class="stat-note">כולל משמרת פתוחה</div></div>
+      <div class="stat"><div class="stat-label">משמרות החודש</div><div class="stat-value" id="monthCount">0</div><div class="stat-note">משמרות שהתחילו החודש</div></div>
+      <div class="stat"><div class="stat-label">סה״כ שעות בכל התקופה</div><div class="stat-value" id="allHours">0:00</div><div class="stat-note">כל הרישומים השמורים</div></div>
+    </section>
+
+    <section class="content-grid">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>הוספת שעות ידנית</h2><p class="panel-sub">אפשר להוסיף משמרת גם בדיעבד</p></div>
+          <span aria-hidden="true">＋</span>
+        </div>
+        <form id="manualForm">
+          <div class="field">
+            <label for="workDate">תאריך</label>
+            <input id="workDate" type="date" required>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="startTime">שעת כניסה</label><input id="startTime" type="time" required></div>
+            <div class="field"><label for="endTime">שעת יציאה</label><input id="endTime" type="time" required></div>
+          </div>
+          <div class="field">
+            <label for="manualNote">הערה (לא חובה)</label>
+            <input id="manualNote" type="text" maxlength="100" placeholder="לדוגמה: השלמת שעות">
+          </div>
+          <button class="btn btn-primary form-submit" type="submit">＋ הוסף משמרת</button>
+          <div class="form-message" id="formMessage" role="alert"></div>
+        </form>
+      </section>
+
+      <section class="panel history-panel">
+        <div class="panel-head">
+          <div><h2>היסטוריית נוכחות</h2><p class="panel-sub">כל הכניסות והיציאות שלך במקום אחד</p></div>
+          <div class="history-tools"><label class="visually-hidden" for="monthFilter">סינון לפי חודש</label><input class="month-filter" id="monthFilter" type="month"></div>
+        </div>
+        <div class="entries" id="entriesList">
+          <div class="empty"><div class="empty-icon">◷</div>עדיין אין רישומי נוכחות</div>
+        </div>
+      </section>
+    </section>
+    <div class="footer">הנתונים נשמרים מקומית בדפדפן במכשיר הזה בלבד.</div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "attendance-clock-v1";
+      const $ = (id) => document.getElementById(id);
+      let entries = loadEntries();
+      let toastTimer;
+
+      function loadEntries() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.filter(e => e && e.id && e.start) : [];
+        } catch (_) { return []; }
+      }
+      function save() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); }
+        catch (_) { showToast("לא ניתן לשמור. בדוק שיש מקום פנוי במכשיר."); }
+      }
+      function activeEntry() { return entries.find(e => !e.end) || null; }
+      function pad(n) { return String(n).padStart(2, "0"); }
+      function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+      function timeKey(d) { return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+      function parseDate(value, time) { return new Date(value + "T" + time + ":00"); }
+      function formatDate(value) {
+        return new Intl.DateTimeFormat("he-IL", { weekday:"short", day:"numeric", month:"long", year:"numeric" }).format(new Date(value));
+      }
+      function formatTime(value) {
+        return new Intl.DateTimeFormat("he-IL", { hour:"2-digit", minute:"2-digit" }).format(new Date(value));
+      }
+      function durationMs(entry, now = Date.now()) {
+        const start = new Date(entry.start).getTime();
+        const end = entry.end ? new Date(entry.end).getTime() : now;
+        return Math.max(0, end - start);
+      }
+      function durationLabel(ms) {
+        const total = Math.floor(ms / 60000);
+        return Math.floor(total / 60) + ":" + pad(total % 60);
+      }
+      function monthOf(entry) { return String(entry.start).slice(0,7); }
+      function isInMonth(entry, month) { return monthOf(entry) === month; }
+      function showToast(message) {
+        const el = $("toast");
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+      function renderClock() {
+        const now = new Date();
+        $("liveTime").textContent = new Intl.DateTimeFormat("he-IL", {hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);
+        $("liveDate").textContent = new Intl.DateTimeFormat("he-IL", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now);
+        const active = activeEntry();
+        $("statusDot").classList.toggle("active", !!active);
+        $("statusText").textContent = active ? "השעון פתוח · התחלת ב־" + formatTime(active.start) : "השעון סגור";
+        $("elapsedText").textContent = active ? "זמן שעבר: " + durationLabel(durationMs(active)) : "";
+        $("actionTitle").textContent = active ? "סיימת לעבוד?" : "מתחילים לעבוד?";
+        $("actionDescription").textContent = active
+          ? "השעון פתוח מאז " + formatTime(active.start) + ". לחיצה תתעד את שעת היציאה."
+          : "לחיצה על הכפתור תתעד את שעת הכניסה שלך. בסיום העבודה לוחצים שוב כדי לסגור את השעון.";
+        $("punchBtn").textContent = active ? "■ סגירת שעון" : "▶ פתיחת שעון";
+        $("punchBtn").classList.toggle("out", !!active);
+        $("actionHint").textContent = active ? "המשמרת הנוכחית נספרת בזמן אמת" : "השעות נשמרות במכשיר שלך";
+      }
+      function renderStats() {
+        const now = new Date();
+        const month = $("monthFilter").value || dateKey(now).slice(0,7);
+        const monthly = entries.filter(e => isInMonth(e, month));
+        const monthlyMs = monthly.reduce((sum,e) => sum + durationMs(e), 0);
+        const allMs = entries.reduce((sum,e) => sum + durationMs(e), 0);
+        $("monthHours").textContent = durationLabel(monthlyMs);
+        $("monthCount").textContent = String(monthly.length);
+        $("allHours").textContent = durationLabel(allMs);
+      }
+      function renderEntries() {
+        const month = $("monthFilter").value;
+        const list = entries.filter(e => !month || isInMonth(e, month))
+          .sort((a,b) => new Date(b.start) - new Date(a.start));
+        const host = $("entriesList");
+        if (!list.length) {
+          host.innerHTML = '<div class="empty"><div class="empty-icon">◷</div>אין רישומים להצגה בחודש הזה</div>';
+          return;
+        }
+        host.innerHTML = "";
+        for (const entry of list) {
+          const item = document.createElement("article");
+          item.className = "entry";
+          const main = document.createElement("div");
+          main.className = "entry-main";
+          const day = document.createElement("div");
+          day.className = "entry-date";
+          day.textContent = formatDate(entry.start);
+          const times = document.createElement("div");
+          times.className = "entry-time";
+          times.textContent = formatTime(entry.start) + " – " + (entry.end ? formatTime(entry.end) : "עדיין פתוח");
+          main.append(day, times);
+          if (entry.note) {
+            const note = document.createElement("div");
+            note.className = "entry-note";
+            note.textContent = entry.note;
+            main.append(note);
+          }
+          if (!entry.end) {
+            const status = document.createElement("div");
+            status.className = "entry-status";
+            status.innerHTML = '<span class="dot"></span>משמרת פעילה';
+            main.append(status);
+          }
+          const side = document.createElement("div");
+          side.className = "entry-side";
+          const duration = document.createElement("div");
+          duration.className = "duration";
+          duration.textContent = durationLabel(durationMs(entry));
+          const del = document.createElement("button");
+          del.className = "delete-entry";
+          del.type = "button";
+          del.title = "מחיקת רישום";
+          del.setAttribute("aria-label", "מחיקת רישום מתאריך " + formatDate(entry.start));
+          del.textContent = "×";
+          del.addEventListener("click", () => deleteEntry(entry.id));
+          side.append(duration, del);
+          item.append(main, side);
+          host.append(item);
+        }
+      }
+      function render() { renderClock(); renderStats(); renderEntries(); }
+      function deleteEntry(id) {
+        if (!confirm("למחוק את רישום הנוכחות הזה?")) return;
+        entries = entries.filter(e => e.id !== id);
+        save(); render(); showToast("הרישום נמחק");
+      }
+
+      $("punchBtn").addEventListener("click", () => {
+        const active = activeEntry();
+        const now = new Date();
+        if (active) {
+          const started = new Date(active.start);
+          if (now < started) { showToast("שעת המכשיר אינה תקינה"); return; }
+          active.end = now.toISOString();
+          save(); render(); showToast("השעון נסגר. יום עבודה מוצלח!");
+        } else {
+          entries.push({ id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()), start: now.toISOString(), end: null, note: "", source: "clock" });
+          save(); render(); showToast("השעון נפתח. בהצלחה!");
+        }
+      });
+
+      $("manualForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const date = $("workDate").value;
+        const startTime = $("startTime").value;
+        const endTime = $("endTime").value;
+        const message = $("formMessage");
+        message.textContent = "";
+        if (!date || !startTime || !endTime) { message.textContent = "יש למלא תאריך ושתי שעות."; return; }
+        const start = parseDate(date, startTime);
+        let end = parseDate(date, endTime);
+        if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime())) { message.textContent = "אחד מפרטי השעה אינו תקין."; return; }
+        if (end <= start) end.setDate(end.getDate() + 1);
+        if (end - start > 24 * 60 * 60 * 1000) { message.textContent = "משך משמרת לא יכול לעלות על 24 שעות."; return; }
+        if (activeEntry()) { message.textContent = "יש לסגור תחילה את השעון הפעיל לפני הוספת משמרת ידנית."; return; }
+        entries.push({
+          id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+          start: start.toISOString(), end: end.toISOString(),
+          note: $("manualNote").value.trim(), source: "manual"
+        });
+        save();
+        $("manualNote").value = "";
+        $("monthFilter").value = date.slice(0,7);
+        render();
+        showToast("המשמרת נוספה בהצלחה");
+      });
+
+      $("monthFilter").addEventListener("change", render);
+      $("exportBtn").addEventListener("click", () => {
+        if (!entries.length) { showToast("אין עדיין נתונים לייצוא"); return; }
+        const rows = [["תאריך","שעת כניסה","שעת יציאה","משך שעות","הערה","מקור"]];
+        [...entries].sort((a,b) => new Date(a.start)-new Date(b.start)).forEach(e => {
+          const s = new Date(e.start);
+          const end = e.end ? new Date(e.end) : null;
+          rows.push([dateKey(s), timeKey(s), end ? timeKey(end) : "פתוח", durationLabel(durationMs(e)), e.note || "", e.source === "manual" ? "ידני" : "שעון"]);
+        });
+        const csv = "\uFEFF" + rows.map(row => row.map(value => '"' + String(value).replace(/"/g,'""') + '"').join(",")).join("\r\n");
+        const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = "דוח-נוכחות-" + dateKey(new Date()) + ".csv";
+        document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast("דוח השעות הורד");
+      });
+
+      const today = new Date();
+      $("workDate").value = dateKey(today);
+      $("startTime").value = timeKey(today);
+      $("endTime").value = timeKey(today);
+      $("monthFilter").value = dateKey(today).slice(0,7);
+      window.addEventListener("storage", (event) => {
+        if (event.key === STORAGE_KEY) { entries = loadEntries(); render(); }
+      });
+      render();
+      setInterval(render, 1000);
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+      }
+    })();
+  </script>
+</body>
+</html>
