@@ -241,9 +241,9 @@ private fun OnnxDiagnosticsCard(
 ) {
     Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("בדיקת מודלי מהדרין Lens", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("בדיקת מודלי מהדרין Lens — זוג קודם", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(
-                "הבדיקה טוענת את קובצי ONNX במנוע המקומי ומציגה את שמות הקלטים והפלטים. היא אינה מריצה עדיין סינון תמונות.",
+                "הבדיקה מיועדת לזוג הקודם det_500m + genderage בלבד. בגרסה 6.0.0 פורסם מעבר ל-FairFace + YuNet, ולכן אין לראות בבדיקה הזו אימות של גרסה 6. היא גם אינה מריצה סינון תמונות.",
                 color = Muted,
                 fontSize = 12.sp
             )
@@ -267,7 +267,7 @@ private fun OnnxDiagnosticsCard(
                 result.outputs.forEach { Text("פלט: $it", color = Muted, fontSize = 10.sp) }
             }
             Text(
-                "גם אם שני המודלים נטענים, אין בכך אישור שהסינון תואם למהדרין Lens. עד להשלמת עיבוד התמונה, כללי ההחלטה ובדיקות השוואה — היצירה נשארת נעולה.",
+                "גם אם שני המודלים הישנים נטענים, אין בכך אישור שהסינון תואם לגרסה 6 או למהדרין Lens. עד להשלמת עיבוד התמונה, כללי ההחלטה ובדיקות השוואה — היצירה נשארת נעולה.",
                 color = Color(0xFF8A5717),
                 fontSize = 11.sp
             )
