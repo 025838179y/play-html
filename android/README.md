@@ -1,9 +1,9 @@
 # יוצר תמונות AI מסונן — Android
 
-פרויקט Android Studio ב-Kotlin + Jetpack Compose, עם ממשק RTL בעברית, בדיקת רכיבים מקומית ושער סינון מסוג fail-closed.
+פרויקט Android Studio ב-Kotlin + Jetpack Compose, עם ממשק RTL בעברית, בדיקת רכיבים מקומית ושער סינון מסוג fail-closed. יעד ההפצה הוא APK יחיד הכולל בתוכו את האפליקציה, מנועי ההרצה וכל משקלי המודלים — ללא ZIP נוסף וללא הורדת מודלים אחרי ההתקנה.
 
 ## סטטוס אמיתי
-**זה עדיין אינו מוצר AI מלא.** שולבה כעת ספריית ONNX Runtime Android כדי להתחיל להריץ מקומית את מודלי הסינון של מהדרין Lens. עדיין אין בפרויקט את קובצי המודלים עצמם, את קוד ה-preprocessing/postprocessing או את כללי ההחלטה המקוריים. גם מודל יצירת התמונות ומנוע היצירה אינם משולבים. בהתאם לכך, פעולת היצירה נשארת נעולה וכל תמונה נחשבת לא מאושרת.
+**זה עדיין אינו מוצר AI מלא.** שולבה כעת ספריית ONNX Runtime Android כדי להתחיל להריץ מקומית את מודלי הסינון של מהדרין Lens. עדיין אין בפרויקט את קובצי המודלים עצמם, את קוד ה-preprocessing/postprocessing או את כללי ההחלטה המקוריים. הוגדר נתיב אריזה יחיד בתוך APK assets (`app/src/main/assets/models/`), והאפליקציה קוראת את מודלי ONNX מתוכו. התיקייה כרגע מכילה הוראות בלבד ולא משקלי מודל. גם מודל יצירת התמונות ומנוע היצירה אינם משולבים. בהתאם לכך, פעולת היצירה נשארת נעולה וכל תמונה נחשבת לא מאושרת.
 
 ## מה אומת מתוך הפרסום במתמחים טופ
 בפוסט על גרסאות קודמות תואר זוג מודלים:
@@ -19,6 +19,15 @@
 - `model-pack.example.json`: עודכן כך שחבילת מודלים לדוגמה תדרוש את שני קובצי ONNX יחד עם קובצי preprocessing/postprocessing ו-manifest.
 - שער הסינון נשאר fail-closed: שום תמונה לא תוצג לפני שכל שלבי הסינון המקוריים הוטמעו ונבדקו.
 
+## APK יחיד — ללא ZIP נלווה
+כל הקבצים הסופיים צריכים להיכלל בנתיב `android/app/src/main/assets/models/` לפני הבנייה:
+- `safety/det_500m.onnx`
+- `safety/genderage.onnx`
+- `safety/manifest.json`, `safety/preprocess.json`, `safety/postprocess.json`
+- `generator/model.gguf` (רק אם תואם למנוע יצירה שייבנה וישולב)
+
+קובצי `.onnx` ו-`.gguf` מוגדרים כ-assets לא דחוסים. בניית Android מייצרת APK יחיד; אין צורך להתקין ZIP או לבחור תיקיית מודלים. כרגע חסרים קובצי המודלים והם אינם מוטמעים עדיין, לכן APK שייווצר כעת יהיה APK פיתוח ולא אפליקציית יצירת תמונות מלאה.
+
 ## בנייה
 נדרש Android Studio עם JDK 17 ו-Android SDK 35. פתחו את תיקיית `android` ובצעו Sync ואז Build > Build APK(s).
 
@@ -26,7 +35,7 @@
 - `MainActivity.kt`: ממשק Compose בעברית וב-RTL.
 - `ModelInventory.kt`: בדיקת רכיבים מקומיים.
 - `MehadrinLensOnnxRuntime.kt`: טעינת ONNX ובדיקת ממשק קלט/פלט.
-- `LocalModelPackRepository.kt`: בחירת תיקיית מודלים מקומית דרך Android Storage Access Framework, שמירת הרשאת קריאה ובדיקת manifest וקבצים נדרשים עד 20 GiB (בדיקה מבנית בלבד).
+- `LocalModelPackRepository.kt`: טעינת מודלי ONNX מתוך assets של ה-APK והעתקתם לאחסון הפרטי לצורך פתיחת ONNX Runtime. קיימים גם כללי בדיקת manifest לחבילת פיתוח.
 - `native/build-sdcpp-android-arm64.sh`: סקריפט בנייה למועמד מנוע CPU של stable-diffusion.cpp עבור ARM64.
 - `DeviceCompatibility.kt`: אבחון מקומי של ABI, זיכרון פיזי, מחלקת הזיכרון לאפליקציה ופרטי המכשיר.
 - `FilterGate.kt`: שער סינון שנכשל באופן בטוח עד להטמעת מנוע מלא.
