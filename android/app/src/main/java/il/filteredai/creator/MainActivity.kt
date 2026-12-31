@@ -19,7 +19,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp\nimport kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Ink = Color(0xFF18243A)
 private val Muted = Color(0xFF667085)
@@ -64,7 +67,11 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
             }
         }
     }
-    var prompt by remember { mutableStateOf("") }\n    var onnxResults by remember { mutableStateOf<List<OnnxModelInspection>>(emptyList()) }\n    var onnxMessage by remember { mutableStateOf("בחר חבילת מודלים כדי לבדוק טעינה מקומית של קובצי ONNX.") }\n    var checkingOnnx by remember { mutableStateOf(false) }\n    val scope = rememberCoroutineScope()
+    var prompt by remember { mutableStateOf("") }
+    var onnxResults by remember { mutableStateOf<List<OnnxModelInspection>>(emptyList()) }
+    var onnxMessage by remember { mutableStateOf("בחר חבילת מודלים כדי לבדוק טעינה מקומית של קובצי ONNX.") }
+    var checkingOnnx by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     val ready = components.all { it.installed }
 
     CompositionLocalProvider(LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
@@ -140,7 +147,28 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
 
                 DeviceInfoCard(device)
 
-                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })\n                OnnxDiagnosticsCard(\n                    message = onnxMessage,\n                    results = onnxResults,\n                    checking = checkingOnnx,\n                    onCheck = {\n                        if (!checkingOnnx) {\n                            checkingOnnx = true\n                            onnxMessage = "מעתיק ובודק את מודלי ONNX באופן מקומי..."\n                            scope.launch {\n                                val result = withContext(Dispatchers.IO) {\n                                    val staged = modelPackRepository.stageDocumentedLensModels()\n                                    if (staged.files.isEmpty()) Pair(staged.detail, emptyList())\n                                    else Pair(staged.detail, MehadrinLensOnnxRuntime().inspectDocumentedPair(staged.files))\n                                }\n                                onnxMessage = result.first\n                                onnxResults = result.second\n                                checkingOnnx = false\n                            }\n                        }\n                    }\n                )
+                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })
+                OnnxDiagnosticsCard(
+                    message = onnxMessage,
+                    results = onnxResults,
+                    checking = checkingOnnx,
+                    onCheck = {
+                        if (!checkingOnnx) {
+                            checkingOnnx = true
+                            onnxMessage = "מעתיק ובודק את מודלי ONNX באופן מקומי..."
+                            scope.launch {
+                                val result = withContext(Dispatchers.IO) {
+                                    val staged = modelPackRepository.stageDocumentedLensModels()
+                                    if (staged.files.isEmpty()) Pair(staged.detail, emptyList())
+                                    else Pair(staged.detail, MehadrinLensOnnxRuntime().inspectDocumentedPair(staged.files))
+                                }
+                                onnxMessage = result.first
+                                onnxResults = result.second
+                                checkingOnnx = false
+                            }
+                        }
+                    }
+                )
 
                 Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFEFF2FF)) {
                     Text(
