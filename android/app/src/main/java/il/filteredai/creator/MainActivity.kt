@@ -1,11 +1,8 @@
 package il.filteredai.creator
 
-import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,23 +50,9 @@ class MainActivity : ComponentActivity() {
 private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapshot) {
     val context = LocalContext.current
     val modelPackRepository = remember { LocalModelPackRepository(context) }
-    var modelPack by remember { mutableStateOf(modelPackRepository.inspectSaved()) }
-    val folderPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            try {
-                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                modelPackRepository.saveTree(uri)
-                modelPack = modelPackRepository.inspect(uri)
-            } catch (_: Exception) {
-                modelPack = ModelPackInspection(false, "לא ניתן לשמור גישה לתיקייה", "בחר תיקייה שניתן להעניק לה הרשאת קריאה קבועה.")
-            }
-        }
-    }
     var prompt by remember { mutableStateOf("") }
     var onnxResults by remember { mutableStateOf<List<OnnxModelInspection>>(emptyList()) }
-    var onnxMessage by remember { mutableStateOf("בחר חבילת מודלים כדי לבדוק טעינה מקומית של קובצי ONNX.") }
+    var onnxMessage by remember { mutableStateOf("המודלים אמורים להגיע בתוך קובץ ה-APK, ללא בחירת תיקייה.") }
     var checkingOnnx by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val ready = components.all { it.installed }
@@ -147,7 +130,7 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
 
                 DeviceInfoCard(device)
 
-                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })
+                BundledModelsCard()
                 OnnxDiagnosticsCard(
                     message = onnxMessage,
                     results = onnxResults,
@@ -158,7 +141,7 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
                             onnxMessage = "מעתיק ובודק את מודלי ONNX באופן מקומי..."
                             scope.launch {
                                 val result = withContext(Dispatchers.IO) {
-                                    val staged = modelPackRepository.stageDocumentedLensModels()
+                                    val staged = modelPackRepository.stageBundledLensModels()
                                     if (staged.files.isEmpty()) Pair(staged.detail, emptyList())
                                     else Pair(staged.detail, MehadrinLensOnnxRuntime().inspectDocumentedPair(staged.files))
                                 }
@@ -184,39 +167,17 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
 }
 
 @Composable
-private fun ModelPackCard(result: ModelPackInspection, onChoose: () -> Unit) {
+private fun BundledModelsCard() {
     Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("חבילת מודלים מקומית", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Surface(
-                    color = if (result.valid) Color(0xFFE7F7ED) else Color(0xFFFFF1E8),
-                    shape = RoundedCornerShape(30.dp)
-                ) {
-                    Text(
-                        if (result.valid) "מבנה תקין" else "לא אומתה",
-                        color = if (result.valid) Color(0xFF18794E) else Color(0xFF9A4D13),
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-            Text(result.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text(result.detail, color = Muted, fontSize = 12.sp)
-            if (result.requiredFilesTotal > 0) {
-                Text(
-                    "קבצים שנמצאו: ${result.requiredFilesFound}/${result.requiredFilesTotal} · גודל שנבדק: ${result.modelBytes / (1024L * 1024L)} MB",
-                    color = Muted,
-                    fontSize = 11.sp
-                )
-            }
-            OutlinedButton(
-                onClick = onChoose,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            ) { Text("בחירת תיקיית מודלים מהמכשיר") }
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("כל הרכיבים בתוך APK אחד", fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(
-                "הבדיקה קוראת רק את manifest ואת פרטי הקבצים. היא אינה מפעילה את מודל היצירה או מאשרת שהסינון בטוח.",
+                "האפליקציה נועדה לכלול בתוכה את מנוע היצירה, מודלי ה-AI ומודלי הסינון. אין צורך לבחור תיקייה או להתקין חבילת ZIP בנפרד.",
+                color = Muted,
+                fontSize = 12.sp
+            )
+            Text(
+                "בגרסת המאגר הנוכחית עדיין חסרים קובצי המודלים עצמם, ולכן היצירה נשארת נעולה עד שהם יוטמעו בתוך ה-APK וייבדקו.",
                 color = Color(0xFF8A5717),
                 fontSize = 11.sp
             )
