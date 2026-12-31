@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "display_name": "Offline image model pack",
+  "generator_model": "generator/model.gguf",
+  "safety_manifest": "safety/manifest.json",
+  "required_files": [
+    "generator/model.gguf",
+    "safety/manifest.json",
+    "safety/preprocess.json",
+    "safety/postprocess.json",
+    "safety/classifier.onnx"
+  ]
+}
