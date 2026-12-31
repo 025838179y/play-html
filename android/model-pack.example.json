@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "display_name": "Offline image model pack",
+  "display_name": "Filtered AI + Mehadrin Lens (local)",
   "generator_model": "generator/model.gguf",
   "safety_manifest": "safety/manifest.json",
   "required_files": [
@@ -8,6 +8,7 @@
     "safety/manifest.json",
     "safety/preprocess.json",
     "safety/postprocess.json",
-    "safety/classifier.onnx"
+    "safety/det_500m.onnx",
+    "safety/genderage.onnx"
   ]
 }
