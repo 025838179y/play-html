@@ -5,11 +5,10 @@ import ai.onnxruntime.OrtSession
 import java.io.File
 
 /**
- * Loads ONNX files with the same native ONNX Runtime used by Android.
+ * Structural ONNX compatibility probe.
  *
- * This is deliberately a compatibility probe, not a content decision engine:
- * successful session creation does not prove that model preprocessing,
- * postprocessing, thresholds, or policy match Mehadrin Lens.
+ * This opens the model with the Android ONNX Runtime CPU provider and reports
+ * tensor contracts. It intentionally does not make image-safety decisions.
  */
 data class OnnxModelInspection(
     val loaded: Boolean,
@@ -22,55 +21,55 @@ data class OnnxModelInspection(
 class MehadrinLensOnnxRuntime {
     fun inspect(modelFile: File): OnnxModelInspection {
         if (!modelFile.isFile || modelFile.length() <= 0L) {
-            return OnnxModelInspection(
-                loaded = false,
-                fileName = modelFile.name,
-                detail = "קובץ ONNX חסר או ריק."
-            )
+            return OnnxModelInspection(false, modelFile.name, detail = "קובץ ONNX חסר או ריק.")
         }
 
+        val options = OrtSession.SessionOptions()
         return try {
+            // Conservative CPU settings for low-memory Android devices.
+            options.setIntraOpNumThreads(2)
+            options.setInterOpNumThreads(1)
             val environment = OrtEnvironment.getEnvironment()
-            val options = OrtSession.SessionOptions()
             val session = environment.createSession(modelFile.absolutePath, options)
             try {
-                val inputs = session.inputInfo.map { (name, node) ->
-                    "$name: ${node.info}"
-                }
-                val outputs = session.outputInfo.map { (name, node) ->
-                    "$name: ${node.info}"
-                }
+                val inputs = session.inputInfo.map { (name, node) -> "$name: ${node.info}" }
+                val outputs = session.outputInfo.map { (name, node) -> "$name: ${node.info}" }
                 OnnxModelInspection(
                     loaded = inputs.isNotEmpty() && outputs.isNotEmpty(),
                     fileName = modelFile.name,
                     inputs = inputs,
                     outputs = outputs,
                     detail = if (inputs.isNotEmpty() && outputs.isNotEmpty()) {
-                        "המודל נטען ב-ONNX Runtime. נדרש עדיין לחבר preprocessing ו-postprocessing תואמים ולבדוק תוצאות."
+                        "נטען בהצלחה. נחשפו חוזי הקלט והפלט; עדיין לא בוצעה הרצת תמונה או בדיקת דיוק."
                     } else {
-                        "המודל נטען אך לא נמצאו קלטים או פלטים תקינים."
+                        "המודל נפתח אך לא נמצאו קלטים או פלטים."
                     }
                 )
             } finally {
                 session.close()
-                options.close()
             }
         } catch (error: Exception) {
             OnnxModelInspection(
                 loaded = false,
                 fileName = modelFile.name,
-                detail = "טעינת ONNX נכשלה: ${error.javaClass.simpleName}"
+                detail = "טעינת ONNX נכשלה: ${error.javaClass.simpleName}: ${error.message.orEmpty().take(160)}"
             )
+        } finally {
+            options.close()
         }
     }
 
+    fun inspectDocumentedPair(files: Map<String, File>): List<OnnxModelInspection> =
+        documentedLegacyModelFiles.map { name ->
+            val file = files[name]
+            if (file == null) {
+                OnnxModelInspection(false, name, detail = "הקובץ לא הוכן לבדיקה.")
+            } else {
+                inspect(file)
+            }
+        }
+
     companion object {
-        /**
-         * Model names documented in the public Mehadrin Lens thread.
-         * The v6.0.0 post describes a newer FairFace + YuNet model pair;
-         * their exact Android-ready filenames and tensor contracts must
-         * be confirmed from the published package before enabling them.
-         */
         val documentedLegacyModelFiles = listOf("det_500m.onnx", "genderage.onnx")
     }
 }
