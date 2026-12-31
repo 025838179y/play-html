@@ -1,8 +1,11 @@
 package il.filteredai.creator
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,6 +49,22 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapshot) {
+    val context = LocalContext.current
+    val modelPackRepository = remember { LocalModelPackRepository(context) }
+    var modelPack by remember { mutableStateOf(modelPackRepository.inspectSaved()) }
+    val folderPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                modelPackRepository.saveTree(uri)
+                modelPack = modelPackRepository.inspect(uri)
+            } catch (_: SecurityException) {
+                modelPack = ModelPackInspection(false, "לא ניתן לשמור גישה לתיקייה", "בחר תיקייה שניתן להעניק לה הרשאת קריאה קבועה.")
+            }
+        }
+    }
     var prompt by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("create") }
     val ready = components.all { it.installed }
@@ -120,7 +140,7 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
                     }
                 }
 
-                DeviceInfoCard(device)
+                DeviceInfoCard(device)\n\n                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })
 
                 Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFEFF2FF)) {
                     Text(
@@ -131,6 +151,47 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
                 Text("גרסת פיתוח 0.1.0 · ממשק בלבד, מנועי AI עדיין לא משולבים",
                     color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
+        }
+    }
+}
+
+@Composable
+private fun ModelPackCard(result: ModelPackInspection, onChoose: () -> Unit) {
+    Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("חבילת מודלים מקומית", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Surface(
+                    color = if (result.valid) Color(0xFFE7F7ED) else Color(0xFFFFF1E8),
+                    shape = RoundedCornerShape(30.dp)
+                ) {
+                    Text(
+                        if (result.valid) "מבנה תקין" else "לא אומתה",
+                        color = if (result.valid) Color(0xFF18794E) else Color(0xFF9A4D13),
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+            Text(result.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(result.detail, color = Muted, fontSize = 12.sp)
+            if (result.requiredFilesTotal > 0) {
+                Text(
+                    "קבצים שנמצאו: ${result.requiredFilesFound}/${result.requiredFilesTotal} · גודל שנבדק: ${result.modelBytes / (1024L * 1024L)} MB",
+                    color = Muted,
+                    fontSize = 11.sp
+                )
+            }
+            OutlinedButton(
+                onClick = onChoose,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text("בחירת תיקיית מודלים מהמכשיר") }
+            Text(
+                "הבדיקה קוראת רק את manifest ואת פרטי הקבצים. היא אינה מפעילה את מודל היצירה או מאשרת שהסינון בטוח.",
+                color = Color(0xFF8A5717),
+                fontSize = 11.sp
+            )
         }
     }
 }
