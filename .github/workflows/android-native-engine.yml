@@ -1,0 +1,30 @@
+name: Android ARM64 CPU image engine
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-native-engine:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android NDK and CMake
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "cmake;3.31.6"
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+      - name: Build stable-diffusion.cpp for ARM64 CPU
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+          BUILD_JOBS: "2"
+        run: bash android/native/build-sdcpp-android-arm64.sh
+      - name: Upload native engine candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-diffusion-cpu-arm64-candidate
+          path: android/native/out/arm64-v8a/*
+          if-no-files-found: error
