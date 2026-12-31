@@ -140,7 +140,9 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
                     }
                 }
 
-                DeviceInfoCard(device)\n\n                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })
+                DeviceInfoCard(device)
+
+                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })
 
                 Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFEFF2FF)) {
                     Text(
