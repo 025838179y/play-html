@@ -37,14 +37,14 @@ class MainActivity : ComponentActivity() {
                     onSurface = Ink
                 )
             ) {
-                StudioScreen(components = inventory.inspect())
+                StudioScreen(components = inventory.inspect(), device = DeviceCompatibility.read(this))
             }
         }
     }
 }
 
 @Composable
-private fun StudioScreen(components: List<ComponentStatus>) {
+private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapshot) {
     var prompt by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("create") }
     val ready = components.all { it.installed }
@@ -120,6 +120,8 @@ private fun StudioScreen(components: List<ComponentStatus>) {
                     }
                 }
 
+                DeviceInfoCard(device)
+
                 Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFEFF2FF)) {
                     Text(
                         "הגנה מחמירה: אם רכיב סינון חסר או נכשל, לא תוצג תמונה. אין חיבור לרשת ואין הורדת מודלים ברקע.",
@@ -130,6 +132,41 @@ private fun StudioScreen(components: List<ComponentStatus>) {
                     color = Muted, fontSize = 11.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
+    }
+}
+
+@Composable
+private fun DeviceInfoCard(device: DeviceSnapshot) {
+    Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("התאמה למכשיר", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("${device.manufacturer} ${device.model}", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            DeviceInfoLine("מעבד / שבב", device.soc)
+            DeviceInfoLine("גרסת Android", device.androidVersion)
+            DeviceInfoLine("ארכיטקטורה", device.supportedAbis.joinToString())
+            DeviceInfoLine("זיכרון פיזי", "${device.totalRamMb / 1024} GB")
+            DeviceInfoLine("זיכרון פנוי כרגע", "${device.availableRamMb} MB")
+            DeviceInfoLine("מחלקת זיכרון לאפליקציה", "${device.appMemoryClassMb} MB")
+            DeviceInfoLine("ליבות CPU זמינות", device.cpuCores.toString())
+            Text(
+                DeviceCompatibility.cpuEngineNote(device),
+                color = Color(0xFF8A5717),
+                fontSize = 12.sp
+            )
+            Text(
+                "הנתונים אינם מבטיחים שהמודל ירוץ. נדרשת מדידת זיכרון ומהירות עם המנוע והמודל הסופיים.",
+                color = Muted,
+                fontSize = 11.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeviceInfoLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, color = Muted, fontSize = 12.sp)
+        Text(value, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 
