@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.sp\nimport kotlinx.coroutines.Dispatchers\nimport kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext
 
 private val Ink = Color(0xFF18243A)
 private val Muted = Color(0xFF667085)
@@ -64,7 +64,7 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
             }
         }
     }
-    var prompt by remember { mutableStateOf("") }
+    var prompt by remember { mutableStateOf("") }\n    var onnxResults by remember { mutableStateOf<List<OnnxModelInspection>>(emptyList()) }\n    var onnxMessage by remember { mutableStateOf("בחר חבילת מודלים כדי לבדוק טעינה מקומית של קובצי ONNX.") }\n    var checkingOnnx by remember { mutableStateOf(false) }\n    val scope = rememberCoroutineScope()
     val ready = components.all { it.installed }
 
     CompositionLocalProvider(LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
@@ -140,7 +140,7 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
 
                 DeviceInfoCard(device)
 
-                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })
+                ModelPackCard(modelPack, onChoose = { folderPicker.launch(null) })\n                OnnxDiagnosticsCard(\n                    message = onnxMessage,\n                    results = onnxResults,\n                    checking = checkingOnnx,\n                    onCheck = {\n                        if (!checkingOnnx) {\n                            checkingOnnx = true\n                            onnxMessage = "מעתיק ובודק את מודלי ONNX באופן מקומי..."\n                            scope.launch {\n                                val result = withContext(Dispatchers.IO) {\n                                    val staged = modelPackRepository.stageDocumentedLensModels()\n                                    if (staged.files.isEmpty()) Pair(staged.detail, emptyList())\n                                    else Pair(staged.detail, MehadrinLensOnnxRuntime().inspectDocumentedPair(staged.files))\n                                }\n                                onnxMessage = result.first\n                                onnxResults = result.second\n                                checkingOnnx = false\n                            }\n                        }\n                    }\n                )
 
                 Surface(shape = RoundedCornerShape(18.dp), color = Color(0xFFEFF2FF)) {
                     Text(
@@ -238,6 +238,50 @@ private fun StudioTile(title: String, subtitle: String, modifier: Modifier = Mod
             Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(subtitle, color = Muted, fontSize = 11.sp)
             Text("בפיתוח", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+
+@Composable
+private fun OnnxDiagnosticsCard(
+    message: String,
+    results: List<OnnxModelInspection>,
+    checking: Boolean,
+    onCheck: () -> Unit
+) {
+    Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("בדיקת מודלי מהדרין Lens", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "הבדיקה טוענת את קובצי ONNX במנוע המקומי ומציגה את שמות הקלטים והפלטים. היא אינה מריצה עדיין סינון תמונות.",
+                color = Muted,
+                fontSize = 12.sp
+            )
+            OutlinedButton(
+                onClick = onCheck,
+                enabled = !checking,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) { Text(if (checking) "בודק מודלים..." else "בדיקת טעינת מודלי ONNX") }
+            Text(message, color = Muted, fontSize = 12.sp)
+            results.forEach { result ->
+                Divider(color = Color(0xFFE9ECF2))
+                Text(
+                    (if (result.loaded) "✓ " else "○ ") + result.fileName,
+                    color = if (result.loaded) Color(0xFF18794E) else Color(0xFF9A4D13),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
+                )
+                Text(result.detail, color = Muted, fontSize = 11.sp)
+                result.inputs.forEach { Text("קלט: $it", color = Muted, fontSize = 10.sp) }
+                result.outputs.forEach { Text("פלט: $it", color = Muted, fontSize = 10.sp) }
+            }
+            Text(
+                "גם אם שני המודלים נטענים, אין בכך אישור שהסינון תואם למהדרין Lens. עד להשלמת עיבוד התמונה, כללי ההחלטה ובדיקות השוואה — היצירה נשארת נעולה.",
+                color = Color(0xFF8A5717),
+                fontSize = 11.sp
+            )
         }
     }
 }
