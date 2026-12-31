@@ -1,8 +1,3 @@
-data class OnnxModelFilesResult(
-    val files: Map<String, File>,
-    val detail: String
-)
-
 package il.filteredai.creator
 
 import android.content.Context
@@ -10,6 +5,11 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import org.json.JSONObject
 import java.io.File
+
+data class OnnxModelFilesResult(
+    val files: Map<String, File>,
+    val detail: String
+)
 
 data class ModelPackInspection(
     val valid: Boolean,
