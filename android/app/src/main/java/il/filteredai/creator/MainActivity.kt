@@ -6,7 +6,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,13 +59,12 @@ private fun StudioScreen(components: List<ComponentStatus>, device: DeviceSnapsh
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 modelPackRepository.saveTree(uri)
                 modelPack = modelPackRepository.inspect(uri)
-            } catch (_: SecurityException) {
+            } catch (_: Exception) {
                 modelPack = ModelPackInspection(false, "לא ניתן לשמור גישה לתיקייה", "בחר תיקייה שניתן להעניק לה הרשאת קריאה קבועה.")
             }
         }
     }
     var prompt by remember { mutableStateOf("") }
-    var tab by remember { mutableStateOf("create") }
     val ready = components.all { it.installed }
 
     CompositionLocalProvider(LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
