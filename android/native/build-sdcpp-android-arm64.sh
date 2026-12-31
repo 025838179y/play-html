@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Reproducible CPU-only Android ARM64 build of stable-diffusion.cpp.
 # Network access is used only to fetch source at build time; the app runtime is offline.
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 WORK_DIR="${WORK_DIR:-$ROOT_DIR/.native-build}"
 SOURCE_DIR="$WORK_DIR/stable-diffusion.cpp"
 BUILD_DIR="$WORK_DIR/build-arm64"
