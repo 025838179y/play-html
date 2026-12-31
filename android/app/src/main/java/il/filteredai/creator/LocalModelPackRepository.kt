@@ -1,9 +1,14 @@
-package il.filteredai.creator
+
+data class OnnxModelFilesResult(
+    val files: Map<String, File>,
+    val detail: String
+)
+\npackage il.filteredai.creator
 
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import org.json.JSONObject
+import org.json.JSONObject\nimport java.io.File
 
 data class ModelPackInspection(
     val valid: Boolean,
@@ -25,6 +30,60 @@ class LocalModelPackRepository(private val context: Context) {
         val value = preferences.getString(KEY_TREE_URI, null)
             ?: return ModelPackInspection(false, "לא נבחרה חבילת מודלים", "בחר תיקייה מקומית שמכילה model-pack.json.")
         return inspect(Uri.parse(value))
+    }
+
+
+    /**
+     * Stages only the two documented Lens model filenames into private cache.
+     * A successful copy is not proof of model correctness or filter accuracy.
+     */
+    fun stageDocumentedLensModels(): OnnxModelFilesResult {
+        val value = preferences.getString(KEY_TREE_URI, null)
+            ?: return OnnxModelFilesResult(emptyMap(), "לא נבחרה תיקיית מודלים.")
+        val root = DocumentFile.fromTreeUri(context, Uri.parse(value))
+            ?: return OnnxModelFilesResult(emptyMap(), "לא ניתן לפתוח את תיקיית המודלים.")
+        val safety = root.findFile("safety")?.takeIf { it.isDirectory }
+            ?: return OnnxModelFilesResult(emptyMap(), "לא נמצאה תיקיית safety בחבילה.")
+
+        val staged = linkedMapOf<String, File>()
+        for (name in listOf("det_500m.onnx", "genderage.onnx")) {
+            val source = safety.findFile(name)
+                ?: return OnnxModelFilesResult(emptyMap(), "הקובץ $name חסר בתיקיית safety.")
+            if (!source.isFile || source.length() !in 1..MAX_ONNX_FILE_BYTES) {
+                return OnnxModelFilesResult(emptyMap(), "הקובץ $name ריק או חורג ממגבלת הגודל.")
+            }
+            val target = File(File(context.cacheDir, "lens-onnx"), name)
+            try {
+                target.parentFile?.mkdirs()
+                val input = context.contentResolver.openInputStream(source.uri)
+                    ?: return OnnxModelFilesResult(emptyMap(), "לא ניתן לקרוא את הקובץ $name.")
+                input.use { stream ->
+                    target.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var total = 0L
+                        while (true) {
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > MAX_ONNX_FILE_BYTES) {
+                                target.delete()
+                                return OnnxModelFilesResult(emptyMap(), "הקובץ $name גדול מהמותר.")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                if (!target.isFile || target.length() <= 0L) {
+                    target.delete()
+                    return OnnxModelFilesResult(emptyMap(), "העתקת $name נכשלה.")
+                }
+                staged[name] = target
+            } catch (_: Exception) {
+                target.delete()
+                return OnnxModelFilesResult(emptyMap(), "שגיאה בהעתקת $name.")
+            }
+        }
+        return OnnxModelFilesResult(staged, "שני הקבצים הועתקו לאחסון הפרטי. ניתן לבדוק טעינה מבנית.")
     }
 
     fun inspect(treeUri: Uri): ModelPackInspection {
@@ -107,7 +166,7 @@ class LocalModelPackRepository(private val context: Context) {
 
     companion object {
         private const val KEY_TREE_URI = "tree_uri"
-        private const val MAX_MANIFEST_BYTES = 256L * 1024L
+        private const val MAX_MANIFEST_BYTES = 256L * 1024L\n        private const val MAX_ONNX_FILE_BYTES = 512L * 1024L * 1024L
     }
 }
 
