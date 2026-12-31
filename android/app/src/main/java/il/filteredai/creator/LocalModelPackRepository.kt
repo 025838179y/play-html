@@ -57,8 +57,8 @@ class LocalModelPackRepository(private val context: Context) {
             }
 
             val requiredPaths = (0 until required.length()).map { required.optString(it, "") }
-            if (requiredPaths.any { !isSafeRelativePath(it) } ||
-                modelPath !in requiredPaths || safetyPath !in requiredPaths) {
+            if (requiredPaths.any { !ModelPackManifestRules.isSafeRelativePath(it) } ||
+                !ModelPackManifestRules.hasMandatoryFiles(requiredPaths, modelPath, safetyPath)) {
                 return invalid("רשימת הקבצים מכילה נתיב לא תקין או חסרים בה רכיבי חובה.")
             }
 
@@ -77,7 +77,7 @@ class LocalModelPackRepository(private val context: Context) {
                     totalBytes, found, requiredPaths.distinct().size
                 )
             }
-            if (totalBytes > MAX_PACK_BYTES) {
+            if (!ModelPackManifestRules.withinSizeLimit(totalBytes)) {
                 return invalid("החבילה חורגת ממגבלת 20 GiB.", title)
             }
 
@@ -101,11 +101,6 @@ class LocalModelPackRepository(private val context: Context) {
         return current
     }
 
-    private fun isSafeRelativePath(path: String): Boolean {
-        if (path.isBlank() || path.startsWith("/") || '\\' in path) return false
-        val parts = path.split('/')
-        return parts.all { it.isNotBlank() && it != "." && it != ".." }
-    }
 
     private fun invalid(message: String, title: String = "חבילת מודלים לא תקינה") =
         ModelPackInspection(false, title, message)
@@ -113,6 +108,23 @@ class LocalModelPackRepository(private val context: Context) {
     companion object {
         private const val KEY_TREE_URI = "tree_uri"
         private const val MAX_MANIFEST_BYTES = 256L * 1024L
-        private const val MAX_PACK_BYTES = 20L * 1024L * 1024L * 1024L
     }
+}
+
+internal object ModelPackManifestRules {
+    private const val MAX_PACK_BYTES = 20L * 1024L * 1024L * 1024L
+
+    fun isSafeRelativePath(path: String): Boolean {
+        if (path.isBlank() || path.startsWith("/") || '\\' in path) return false
+        val parts = path.split('/')
+        return parts.all { it.isNotBlank() && it != "." && it != ".." }
+    }
+
+    fun hasMandatoryFiles(paths: List<String>, modelPath: String, safetyPath: String): Boolean =
+        modelPath.startsWith("generator/") &&
+            safetyPath.startsWith("safety/") &&
+            modelPath in paths && safetyPath in paths
+
+    fun withinSizeLimit(totalBytes: Long): Boolean =
+        totalBytes >= 0L && totalBytes <= MAX_PACK_BYTES
 }
