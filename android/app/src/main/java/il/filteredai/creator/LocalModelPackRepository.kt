@@ -1,14 +1,15 @@
-
 data class OnnxModelFilesResult(
     val files: Map<String, File>,
     val detail: String
 )
-\npackage il.filteredai.creator
+
+package il.filteredai.creator
 
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
-import org.json.JSONObject\nimport java.io.File
+import org.json.JSONObject
+import java.io.File
 
 data class ModelPackInspection(
     val valid: Boolean,
@@ -166,7 +167,8 @@ class LocalModelPackRepository(private val context: Context) {
 
     companion object {
         private const val KEY_TREE_URI = "tree_uri"
-        private const val MAX_MANIFEST_BYTES = 256L * 1024L\n        private const val MAX_ONNX_FILE_BYTES = 512L * 1024L * 1024L
+        private const val MAX_MANIFEST_BYTES = 256L * 1024L
+        private const val MAX_ONNX_FILE_BYTES = 512L * 1024L * 1024L
     }
 }
 
