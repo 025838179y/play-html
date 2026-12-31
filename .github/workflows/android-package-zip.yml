@@ -1,4 +1,4 @@
-name: Build single Android ZIP package
+name: Build single self-contained Android APK
 on:
   workflow_dispatch:
   push:
@@ -39,35 +39,10 @@ jobs:
       - name: Build APK
         working-directory: android
         run: gradle assembleDebug
-      - name: Assemble one ZIP
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p package
-          cp android/app/build/outputs/apk/debug/app-debug.apk package/app-debug.apk
-          cp android/model-pack.example.json package/model-pack.example.json
-          cp android/README.md package/PROJECT-STATUS.md
-          cp android/PACKAGE-INSTALL-HE.md package/הוראות-התקנה-ושימוש.txt
-          cat > package/ENGINE-AND-MODELS-STATUS.txt <<'EOF'
-          מצב מנוע ומודלים:
-          - חבילת ZIP זו כוללת APK של שלד האפליקציה בלבד.
-          - משקלי מודל AI אינם כלולים.
-          - בניית stable-diffusion.cpp ל-Android ARM64 נכשלה כרגע בקוד upstream
-            התלוי ב-posix_spawn; אין קובץ בינארי תקין לצירוף.
-          - מנוע היצירה אינו משולב ב-APK.
-          - מסנן Mehadrin Lens אינו מחובר/מאומת מקצה לקצה.
-          - יצירת תמונות נשארת נעולה עד להשלמת כל הרכיבים ובדיקות הבטיחות.
-          EOF
-          cd package
-          zip -9 -r ../Filtered-AI-Android-Package.zip .
-          cd ..
-          sha256sum Filtered-AI-Android-Package.zip > Filtered-AI-Android-Package.zip.sha256
-      - name: Upload single ZIP package
+      - name: Upload single self-contained APK
         uses: actions/upload-artifact@v4
         with:
-          name: Filtered-AI-Android-Package
-          path: |
-            Filtered-AI-Android-Package.zip
-            Filtered-AI-Android-Package.zip.sha256
+          name: Filtered-AI-Single-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 90
