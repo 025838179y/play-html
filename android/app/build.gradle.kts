@@ -30,6 +30,12 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+
+    // Ship model weights as uncompressed APK assets so ONNX/ GGUF files can be memory-mapped/read locally.
+    androidResources {
+        noCompress += listOf("onnx", "gguf")
+    }
+
 }
 
 dependencies {
