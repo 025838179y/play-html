@@ -5,19 +5,42 @@ import android.content.Context
 data class ComponentStatus(val name: String, val installed: Boolean, val detail: String)
 
 class ModelInventory(private val context: Context) {
-    fun inspect(): List<ComponentStatus> {
-        val assets = context.assets.list("")?.toSet().orEmpty()
-        return listOf(
-            ComponentStatus("מנוע יצירת תמונות", "image-generation" in assets,
-                "נדרש מודל diffusion מותאם ARM64 ורכיבי runtime."),
-            ComponentStatus("מהדרין Lens v15", "v15_mbv3L_224_dualhead_cal_fp32.onnx" in assets,
-                "קובץ המודל לבדו אינו כולל preprocessing ו-postprocessing."),
-            ComponentStatus("מהדרין Lens v12", "v12_mbv3L_192_cal_fp32.onnx" in assets,
-                "נדרש אימות ממשק הקלט/פלט ודיוק הסינון."),
-            ComponentStatus("מהדרין Lens body_clip", "body_clip_visual.onnx" in assets,
-                "נדרשים גם prompts, tokenizer ותהליך עיבוד תואם."),
-            ComponentStatus("תרגום עברית", "hebrew-translation" in assets,
-                "לא משולב עדיין מודל תרגום מקומי.")
+    fun inspect(): List<ComponentStatus> = listOf(
+        ComponentStatus(
+            "ONNX Runtime Android",
+            true,
+            "ספריית ההרצה המקומית משולבת באפליקציה; טעינת מודלים עדיין דורשת קובצי ONNX תואמים."
+        ),
+        ComponentStatus(
+            "מהדרין Lens — SCRFD",
+            assetExists("safety/det_500m.onnx"),
+            "מודל זיהוי הפנים det_500m.onnx שצוין בפרסום. נדרשים גם עיבוד תמונה ופענוח תיבות זיהוי תואמים."
+        ),
+        ComponentStatus(
+            "מהדרין Lens — GenderAge",
+            assetExists("safety/genderage.onnx"),
+            "מודל הסיווג genderage.onnx שצוין בפרסום. נדרש לשחזר את חוזה הקלט/פלט ואת כללי ההחלטה המקוריים."
+        ),
+        ComponentStatus(
+            "מודלי גרסה 6 — FairFace + YuNet",
+            false,
+            "הפרסום מציין את משפחות המודלים, אך שמות הקבצים, גרסאותיהם וחוזי הקלט/פלט לא אומתו."
+        ),
+        ComponentStatus(
+            "מנוע יצירת תמונות",
+            assetExists("generator/model.gguf"),
+            "נדרש מודל diffusion מקומי ומנוע ARM64 משולב."
+        ),
+        ComponentStatus(
+            "תרגום עברית",
+            assetExists("translation/model.onnx"),
+            "נדרש מודל תרגום מקומי לעברית."
         )
+    )
+
+    private fun assetExists(path: String): Boolean = try {
+        context.assets.open(path).use { true }
+    } catch (_: Exception) {
+        false
     }
 }
