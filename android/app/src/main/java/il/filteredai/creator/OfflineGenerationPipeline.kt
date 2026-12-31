@@ -54,7 +54,7 @@ class OfflineGenerationPipeline(
                     GenerationOutcome.Blocked(decision.reason.ifBlank { "התמונה לא אושרה בסינון." })
                 }
             }
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
             generated?.fill(0)
             GenerationOutcome.Failed("היצירה או הסינון נכשלו. לא הוחזרה תמונה.")
         }
