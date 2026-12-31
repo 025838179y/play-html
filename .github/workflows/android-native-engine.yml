@@ -19,7 +19,6 @@ jobs:
           sudo apt-get install -y ninja-build
       - name: Build stable-diffusion.cpp for ARM64 CPU
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
           BUILD_JOBS: "2"
         run: bash android/native/build-sdcpp-android-arm64.sh
       - name: Upload native engine candidate
