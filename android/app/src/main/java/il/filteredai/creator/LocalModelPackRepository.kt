@@ -87,6 +87,50 @@ class LocalModelPackRepository(private val context: Context) {
         return OnnxModelFilesResult(staged, "שני הקבצים הועתקו לאחסון הפרטי. ניתן לבדוק טעינה מבנית.")
     }
 
+
+    /**
+     * Copies the published legacy Mehadrin Lens ONNX files from APK assets.
+     * Expected asset paths: models/safety/<filename>.
+     */
+    fun stageBundledLensModels(): OnnxModelFilesResult {
+        val staged = linkedMapOf<String, File>()
+        val names = listOf("det_500m.onnx", "genderage.onnx")
+        return try {
+            val assetNames = context.assets.list("models/safety")?.toSet().orEmpty()
+            for (name in names) {
+                if (name !in assetNames) {
+                    return OnnxModelFilesResult(emptyMap(), "המודל $name עדיין לא נארז בתוך ה-APK.")
+                }
+                val target = File(File(context.cacheDir, "lens-onnx"), name)
+                target.parentFile?.mkdirs()
+                context.assets.open("models/safety/$name").use { input ->
+                    target.outputStream().buffered().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > MAX_ONNX_FILE_BYTES) {
+                                target.delete()
+                                return OnnxModelFilesResult(emptyMap(), "המודל $name חורג ממגבלת הגודל.")
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                if (!target.isFile || target.length() <= 0L) {
+                    target.delete()
+                    return OnnxModelFilesResult(emptyMap(), "המודל $name ריק או שלא הועתק.")
+                }
+                staged[name] = target
+            }
+            OnnxModelFilesResult(staged, "מודלי ONNX הועתקו מתוך ה-APK לאחסון הפרטי.")
+        } catch (error: Exception) {
+            OnnxModelFilesResult(emptyMap(), "לא ניתן לקרוא את המודלים המובנים: ${error.message ?: "שגיאה לא ידועה"}.")
+        }
+    }
+
     fun inspect(treeUri: Uri): ModelPackInspection {
         val root = DocumentFile.fromTreeUri(context, treeUri)
             ?: return invalid("לא ניתן לפתוח את התיקייה שנבחרה.")
