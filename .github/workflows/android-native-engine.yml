@@ -25,7 +25,7 @@ jobs:
             echo "sdkmanager was not found under $SDK_ROOT"
             exit 1
           fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses < <(yes)
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "ndk;27.2.12479018" "cmake;3.31.6"
           sudo apt-get update
           sudo apt-get install -y ninja-build
