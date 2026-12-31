@@ -12,6 +12,8 @@
 - `MainActivity.kt`: ממשק Compose בעברית וב-RTL.
 - `ModelInventory.kt`: בדיקת קיום משאבים מקומיים.
 - `LocalModelPackRepository.kt`: בחירת תיקיית מודלים מקומית דרך Android Storage Access Framework, שמירת הרשאת קריאה ובדיקת manifest וקבצים נדרשים עד 20 GiB (בדיקה מבנית בלבד).
+- `native/build-sdcpp-android-arm64.sh`: סקריפט בנייה למועמד מנוע CPU של stable-diffusion.cpp עבור ARM64, בגרסת upstream נעולה.
+- `.github/workflows/android-native-engine.yml`: בניית מנוע native כמסלול CI ידני נפרד.
 - `DeviceCompatibility.kt`: אבחון מקומי של ABI, זיכרון פיזי, מחלקת הזיכרון לאפליקציה ופרטי המכשיר; אינו מבטיח שהמודל ירוץ.
 - `FilterGate.kt`: שער סינון שנכשל באופן בטוח עד להטמעת מנוע מלא.
 - `OfflineGenerationPipeline.kt`: חוזים למנוע תרגום, מנוע יצירה ומסנן; התמונה מוחזרת רק לאחר אישור מפורש, ובמקרה דחייה/כשל מאופסת בזיכרון.
@@ -22,6 +24,11 @@
 - `ModelPackManifestRulesTest.kt`: בדיקות לנתיבים בטוחים, קיום קובצי חובה ותקרת 20 GiB.
 - `model-pack.example.json`: דוגמה למבנה manifest של חבילת מודלים.
 - אין הרשאת INTERNET במניפסט.
+
+## מנוע יצירה — מועמד לבדיקה
+נוסף סקריפט ו-workflow ידני לבניית `stable-diffusion.cpp` כ-CLI ל-Android ARM64 במצב CPU בלבד, ללא OpenCL, WebP/WebM או TLS. קוד המקור נעול ל-commit `400a53052b71177602590abfb33f8a39829d7d0a`. רישיון upstream הוא MIT ויש לשמור את הודעות הרישוי המצורפות לארטיפקט.
+
+זהו עדיין **מועמד מנוע** ולא מנוע משולב באפליקציה: יש להשלים build native בפועל, לבדוק הפעלה על המכשיר, לבדוק מודל קטן מתאים ולמדוד זמן יצירה ו-RAM. קובץ ההרצה אינו עדיין חלק מה-APK. המנוע לא יוכל להציג תמונות עד לחיבור שער הסינון המאומת.
 
 ## חבילת מודלים מקומית
 באפליקציה נוספה בחירת תיקייה מקומית, ללא הרשאת רשת. התיקייה צריכה להכיל `model-pack.json` לפי הדוגמה `model-pack.example.json`, וכן את כל הנתיבים שמופיעים ב-`required_files`. נדרשים לפחות נתיב מודל תחת `generator/` ו-manifest של מסנן תחת `safety/`. גודל הקבצים הנדרשים מוגבל ל-20 GiB.
