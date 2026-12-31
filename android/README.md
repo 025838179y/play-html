@@ -12,7 +12,12 @@
 - `MainActivity.kt`: ממשק Compose בעברית וב-RTL.
 - `ModelInventory.kt`: בדיקת קיום משאבים מקומיים.
 - `FilterGate.kt`: שער סינון שנכשל באופן בטוח עד להטמעת מנוע מלא.
+- `OfflineGenerationPipeline.kt`: חוזים למנוע תרגום, מנוע יצירה ומסנן; התמונה מוחזרת רק לאחר אישור מפורש, ובמקרה דחייה/כשל מאופסת בזיכרון.
+- `OfflineGenerationPipelineTest.kt`: בדיקות יחידה לזרימה מאושרת, דחייה, תיאור ריק וכשל מסנן.
 - אין הרשאת INTERNET במניפסט.
+
+## התקדמות אחרונה
+נוספה שכבת orchestration עצמאית למנועים מקומיים, עם בדיקות fail-closed. היא אינה כוללת עדיין מימושי מודלים: הממשקים מחכים למנועים אמיתיים ולפורמטי הקלט/פלט שלהם. CI מריץ כעת גם `gradle testDebugUnitTest` לפני בניית ה-APK.
 
 ## מגבלות שטרם נפתרו
 1. יש לקבל ולבדוק את קוד ה-preprocessing וה-postprocessing של Mehadrin Lens, רישיונות המודלים ותנאי ההפצה. קובצי ONNX/NPZ לבדם אינם pipeline שלם.
