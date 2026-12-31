@@ -1,6 +1,10 @@
 name: Android ARM64 CPU image engine
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - "android/native/**"
+      - ".github/workflows/android-native-engine.yml"
 
 permissions:
   contents: read
